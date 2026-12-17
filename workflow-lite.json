@@ -1,0 +1,102 @@
+{
+  "name": "CLAUSEGUARD Lite \u2014 Contract Intake Webhook (Gussform)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## CLAUSEGUARD Lite ($0 Starter)\n\u00a9 2026 Gussform\n\nImportable 3-node contract intake & metadata normalizer. Upgrade to CLAUSEGUARD Pro for AI clause risk auditing, deterministic 0-100 risk scoring, redline suggestions, Slack #legal-reviews alerts, Gmail redline drafts, and Google Sheets audit logging.",
+        "height": 220,
+        "width": 520,
+        "color": 5
+      },
+      "id": "3d897d81-b656-5372-be9e-d8e31de5a03b",
+      "name": "Sticky Note \u2014 CLAUSEGUARD Lite",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contract-risk-audit",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d6fcb65d-8888-511f-9cc4-2ec0a8c19c64",
+      "name": "Contract Upload Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        260
+      ],
+      "webhookId": "a74b210b-f334-5421-9b6a-3e375db8d583"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body || $input.first().json;\nconst contractId = String(b.contract_id || `ctr_${Date.now()}`);\nconst counterparty = String(b.counterparty || 'Unknown Vendor').trim();\nconst dealValueUsd = Number(b.deal_value_usd || 0);\nconst docType = String(b.doc_type || 'SOW').toUpperCase();\nconst text = String(b.contract_text || '').trim();\nreturn [{ json: { contract_id: contractId, counterparty, deal_value_usd: dealValueUsd, doc_type: docType, char_count: text.length, contract_text: text, received_at: new Date().toISOString() } }];"
+      },
+      "id": "b231519e-d5dd-5ead-96ea-69591124adbc",
+      "name": "Normalize Contract Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, metadata: $json }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "03922cd0-d99d-572f-a8e4-4a2f4c353d60",
+      "name": "Return Metadata JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Contract Upload Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Contract Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Contract Metadata": {
+      "main": [
+        [
+          {
+            "node": "Return Metadata JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "gussform-clauseguard-lite-v1"
+  },
+  "versionId": "a48a3122-22b8-53b9-94fb-a3b4f982d263"
+}
